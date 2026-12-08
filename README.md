@@ -59,7 +59,7 @@ Open `http://localhost:3000`.
 *(Note for Windows environments with Application Control blocking native `.node` SWC binaries: use `npm run dev:win`, which runs Next.js with `--webpack` and `@next/swc-wasm-nodejs`.)*
 
 ### 3. Hosted Deployment (Render + Vercel)
-- **Backend (Render, Docker):** Use [backend/Dockerfile](file:///c:/MyProjects/invoice/backend/Dockerfile) with Docker Build Context `.` and a single Uvicorn worker (`--workers 1` so the in-memory registry stays consistent). Set `GEMINI_API_KEY`, `REGISTRY_MODE=memory`, and `FRONTEND_ORIGIN=<your-vercel-url>`.
+- **Backend (Render, Docker):** Set Root Directory to `backend` (using [backend/Dockerfile](file:///c:/MyProjects/invoice/backend/Dockerfile)) and a single Uvicorn worker (`--workers 1` so the in-memory registry stays consistent). Set `GEMINI_API_KEY`, `REGISTRY_MODE=memory`, and `FRONTEND_ORIGIN=<your-vercel-url>`.
 - **Frontend (Vercel):** Set Root Directory to `frontend` and `NEXT_PUBLIC_API_URL=<your-render-url>`.
 
 ---
