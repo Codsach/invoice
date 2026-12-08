@@ -34,7 +34,7 @@
 - [x] Run each invoice locally end-to-end against `backend/` + `frontend/`, fix any real bugs discovered, and record actual outcomes in `docs/VERIFICATION_LOG.md`.
 
 ## Block 6: Time-Boxed Deployment (Est. 0:30, Hard Cap 0:45)
-- [ ] Add `backend/Dockerfile` (`python:3.11-slim` + `tesseract-ocr` + single Uvicorn worker `--workers 1`) and verify local Docker build/run.
+- [x] Add `backend/Dockerfile` (`python:3.11-slim` + `tesseract-ocr` + single Uvicorn worker `--workers 1`) and verify local Docker build/run.
 - [ ] Deploy `backend/` (Render or HF Spaces) and `frontend/` (Vercel); if >45 min, stop and use the fallback ladder (local demo + recording).
 
 ## Block 7: Documentation & Demo (Est. 0:45)
