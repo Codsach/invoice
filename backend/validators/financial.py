@@ -12,6 +12,7 @@ from backend.schemas.checks import (
     Outcome,
 )
 from backend.schemas.invoice import FieldState, FieldValue, InvoiceData
+from backend.services.evidence import parse_date_detailed
 from backend.validators.currencies import CurrencySpec, get_currency_spec
 
 _MIN_PLAUSIBLE_YEAR = 2000
@@ -26,13 +27,12 @@ def _is_missing(field: FieldValue) -> bool:
     return False
 
 
-def _parse_iso_date(val: Optional[str]) -> Optional[date]:
-    if not val or not val.strip():
-        return None
-    try:
-        return date.fromisoformat(val.strip())
-    except ValueError:
-        return None
+def _parse_supported_date(val: Optional[str]) -> tuple[Optional[date], str, Optional[str]]:
+    """Parse supported date formats into a calendar date while preserving error classification."""
+    parsed = parse_date_detailed(val)
+    if parsed.iso_date is None:
+        return None, parsed.status, parsed.reason
+    return date.fromisoformat(parsed.iso_date), parsed.status, parsed.reason
 
 
 def _check_required_fields(invoice: InvoiceData) -> FinancialCheck:
@@ -95,26 +95,28 @@ def _check_dates(invoice: InvoiceData) -> FinancialCheck:
             explanation="Invoice date is missing; date validity cannot be verified.",
         )
 
-    inv_date = _parse_iso_date(invoice.invoice_date.value)
+    inv_date, inv_status, inv_reason = _parse_supported_date(invoice.invoice_date.value)
     if inv_date is None:
         return FinancialCheck(
             id="date_validity",
             name="Date validity",
-            status=CheckStatus.FAIL,
-            explanation=f"Invoice date '{invoice.invoice_date.value}' is not a valid YYYY-MM-DD calendar date.",
-            related_values={"invoice_date": str(invoice.invoice_date.value)},
+            status=CheckStatus.FAIL if inv_status == "invalid_calendar_date" else CheckStatus.WARN,
+            explanation=inv_reason or f"Invoice date '{invoice.invoice_date.value}' could not be parsed.",
+            related_values={"invoice_date": str(invoice.invoice_date.value), "issue_type": inv_status},
         )
 
     due_date: Optional[date] = None
+    due_status: Optional[str] = None
+    due_reason: Optional[str] = None
     if not _is_missing(invoice.due_date):
-        due_date = _parse_iso_date(invoice.due_date.value)
+        due_date, due_status, due_reason = _parse_supported_date(invoice.due_date.value)
         if due_date is None:
             return FinancialCheck(
                 id="date_validity",
                 name="Date validity",
-                status=CheckStatus.FAIL,
-                explanation=f"Due date '{invoice.due_date.value}' is not a valid YYYY-MM-DD calendar date.",
-                related_values={"due_date": str(invoice.due_date.value)},
+                status=CheckStatus.FAIL if due_status == "invalid_calendar_date" else CheckStatus.WARN,
+                explanation=due_reason or f"Due date '{invoice.due_date.value}' could not be parsed.",
+                related_values={"due_date": str(invoice.due_date.value), "issue_type": str(due_status)},
             )
         if due_date < inv_date:
             return FinancialCheck(
@@ -137,6 +139,23 @@ def _check_dates(invoice: InvoiceData) -> FinancialCheck:
             status=CheckStatus.WARN,
             explanation="One or more invoice dates fall outside the plausible year range (2000–2100).",
             related_values={"invoice_date": inv_date.isoformat()},
+        )
+
+    if inv_status == "ambiguous" and invoice.invoice_date.state != FieldState.CORRECTED:
+        return FinancialCheck(
+            id="date_validity",
+            name="Date validity",
+            status=CheckStatus.WARN,
+            explanation=inv_reason or "Invoice date is ambiguous (DD/MM vs MM/DD); assumed DD/MM/YYYY.",
+            related_values={"invoice_date": inv_date.isoformat(), "issue_type": "ambiguous"},
+        )
+    if due_status == "ambiguous" and invoice.due_date.state != FieldState.CORRECTED:
+        return FinancialCheck(
+            id="date_validity",
+            name="Date validity",
+            status=CheckStatus.WARN,
+            explanation=due_reason or "Due date is ambiguous (DD/MM vs MM/DD); assumed DD/MM/YYYY.",
+            related_values={"due_date": due_date.isoformat() if due_date else "", "issue_type": "ambiguous"},
         )
 
     return FinancialCheck(
@@ -202,11 +221,16 @@ def _check_line_items(invoice: InvoiceData, spec: Optional[CurrencySpec]) -> Fin
             explanation="No line items captured; line-item arithmetic cannot be verified.",
         )
     if spec is None:
+        curr_label = invoice.currency.value or "missing"
         return FinancialCheck(
             id="line_item_math",
             name="Line-item arithmetic",
             status=CheckStatus.UNVERIFIABLE,
-            explanation="Line-item arithmetic cannot be verified without a supported currency.",
+            explanation=(
+                f"Blocked by currency validity ({curr_label}): line-item rounding "
+                "cannot be verified without a supported ISO currency."
+            ),
+            related_values={"root_cause": "currency_validity", "currency": curr_label},
         )
 
     failed_lines: list[str] = []
@@ -249,11 +273,16 @@ def _check_line_items(invoice: InvoiceData, spec: Optional[CurrencySpec]) -> Fin
 
 def _check_subtotal(invoice: InvoiceData, spec: Optional[CurrencySpec]) -> FinancialCheck:
     if spec is None:
+        curr_label = invoice.currency.value or "missing"
         return FinancialCheck(
             id="subtotal_math",
             name="Subtotal sum",
             status=CheckStatus.UNVERIFIABLE,
-            explanation="Subtotal cannot be verified without a supported currency.",
+            explanation=(
+                f"Blocked by currency validity ({curr_label}): subtotal precision "
+                "cannot be verified without a supported ISO currency."
+            ),
+            related_values={"root_cause": "currency_validity", "currency": curr_label},
         )
     if not invoice.line_items or invoice.subtotal.value is None:
         return FinancialCheck(
@@ -293,11 +322,15 @@ def _check_subtotal(invoice: InvoiceData, spec: Optional[CurrencySpec]) -> Finan
 
 def _check_total_reconciliation(invoice: InvoiceData, spec: Optional[CurrencySpec]) -> FinancialCheck:
     if spec is None:
+        curr_label = invoice.currency.value or "missing"
         return FinancialCheck(
             id="total_reconciliation",
             name="Total reconciliation",
             status=CheckStatus.UNVERIFIABLE,
-            explanation="Total could not be fully verified without a supported currency.",
+            explanation=(
+                f"Total could not be fully verified — blocked by currency validity ({curr_label})."
+            ),
+            related_values={"root_cause": "currency_validity", "currency": curr_label},
         )
     if invoice.subtotal.value is None or invoice.grand_total.value is None:
         return FinancialCheck(

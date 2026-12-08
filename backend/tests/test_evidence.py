@@ -85,7 +85,7 @@ def test_llm_and_regex_disagreement_marks_uncertain():
     assert inv.grand_total.state == FieldState.EXTRACTED
 
 
-def test_regex_fallback_always_marks_extracted_fields_uncertain():
+def test_regex_fallback_strong_labeled_evidence_vs_unlabeled_heuristic():
     raw_text = "Acme Co\nInvoice No: INV-100\nGrand Total: 50.00\n"
     raw_rx = RawInvoiceExtraction(
         vendor_name="Acme Co",
@@ -93,9 +93,12 @@ def test_regex_fallback_always_marks_extracted_fields_uncertain():
         grand_total="50.00",
     )
     inv = build_verified_invoice(raw_rx, raw_text, "regex_fallback")
+    # Unlabeled vendor heuristic remains UNCERTAIN; strongly labeled fields become EXTRACTED
     assert inv.vendor_name.state == FieldState.UNCERTAIN
-    assert inv.invoice_number.state == FieldState.UNCERTAIN
-    assert inv.grand_total.state == FieldState.UNCERTAIN
+    assert inv.invoice_number.state == FieldState.EXTRACTED
+    assert inv.invoice_number.source_text == "Invoice No: INV-100"
+    assert inv.grand_total.state == FieldState.EXTRACTED
+    assert inv.grand_total.source_text == "Grand Total: 50.00"
 
 
 def test_regex_fallback_handles_uncommad_five_digit_jpy_amounts():
@@ -113,3 +116,59 @@ def test_regex_fallback_handles_uncommad_five_digit_jpy_amounts():
     assert rx.subtotal == "12500"
     assert rx.tax_amount == "1250"
     assert rx.grand_total == "13750"
+
+
+def test_inr_explicit_vs_ambiguous_rupee_symbol():
+    raw_text = "Kaveri Tech\nCurrency: Indian Rupee\nTotal: ₹6,395.60\n"
+    inv_named = build_verified_invoice(
+        RawInvoiceExtraction(vendor_name="Kaveri Tech", currency="Indian Rupee", grand_total="6395.60"),
+        raw_text,
+        "llm",
+    )
+    assert inv_named.currency.value == "INR"
+    assert inv_named.currency.state == FieldState.EXTRACTED
+
+    inv_sym = build_verified_invoice(
+        RawInvoiceExtraction(vendor_name="Kaveri Tech", currency="₹", grand_total="6395.60"),
+        raw_text,
+        "llm",
+    )
+    assert inv_sym.currency.state == FieldState.UNCERTAIN
+    assert "requires explicit iso code" in (inv_sym.currency.reason or "").lower()
+
+
+def test_date_formats_dd_mmm_yyyy_iso_dd_mm_yyyy_and_ambiguous():
+    raw_text = (
+        "Kaveri Tech\n"
+        "Invoice Date: 04-Dec-2026\n"
+        "Due Date: 25/12/2026\n"
+        "Currency: INR\n"
+        "Grand Total: 100.00\n"
+    )
+    inv = build_verified_invoice(
+        RawInvoiceExtraction(
+            vendor_name="Kaveri Tech",
+            invoice_date="04-Dec-2026",
+            due_date="25/12/2026",
+            currency="INR",
+            grand_total="100.00",
+        ),
+        raw_text,
+        "llm",
+    )
+    assert inv.invoice_date.value == "2026-12-04"
+    assert inv.invoice_date.state == FieldState.EXTRACTED
+    assert "04-Dec-2026" in (inv.invoice_date.source_text or "")
+    assert inv.due_date.value == "2026-12-25"
+    assert inv.due_date.state == FieldState.EXTRACTED
+
+    # Ambiguous numeric date 04/05/2026 -> assumes DD/MM/YYYY (2026-05-04) and flags UNCERTAIN
+    raw_ambig = "Kaveri Tech\nInvoice Date: 04/05/2026\n"
+    inv_ambig = build_verified_invoice(
+        RawInvoiceExtraction(vendor_name="Kaveri Tech", invoice_date="04/05/2026"),
+        raw_ambig,
+        "llm",
+    )
+    assert inv_ambig.invoice_date.value == "2026-05-04"
+    assert inv_ambig.invoice_date.state == FieldState.UNCERTAIN
+    assert "ambiguous" in (inv_ambig.invoice_date.reason or "").lower()

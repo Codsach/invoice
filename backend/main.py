@@ -22,7 +22,7 @@ from backend.schemas.responses import (
     InvoiceProcessResponse,
     VerifyRequest,
 )
-from backend.services.evidence import build_verified_invoice, parse_date_iso
+from backend.services.evidence import build_verified_invoice, parse_date_detailed
 from backend.services.extraction_provider import (
     ExtractionProvider,
     ExtractionProviderError,
@@ -130,14 +130,15 @@ def _apply_date_correction(existing: FieldValue[str], new_raw: Optional[str]) ->
             source_text=existing.source_text,
             reason="Cleared by clerk during review.",
         )
-    iso = parse_date_iso(cleaned)
-    if iso is None:
+    parsed = parse_date_detailed(cleaned)
+    if parsed.iso_date is None:
         return FieldValue[str](
             value=cleaned,
             state=FieldState.UNCERTAIN,
             source_text=existing.source_text,
-            reason="Corrected date format could not be parsed (use YYYY-MM-DD).",
+            reason=parsed.reason or "Date could not be parsed.",
         )
+    iso = parsed.iso_date
     if existing.value == iso and existing.state != FieldState.UNCERTAIN:
         return existing
     return FieldValue[str](
@@ -292,11 +293,15 @@ async def process_invoice(
 
         try:
             raw_extraction = await provider.extract(raw_text)
-        except ExtractionProviderError:
+        except ExtractionProviderError as exc:
             raw_extraction = regex_result
             extraction_mode = "regex_fallback"
+            logger.warning(
+                "AI extraction failed (reason=%s); falling back to regex.",
+                exc.reason_code,
+            )
             notice = (
-                "AI extraction was unavailable; regex fallback was used. "
+                f"AI extraction unavailable ({exc}); regex fallback was used. "
                 "Please verify all extracted fields carefully."
             )
 

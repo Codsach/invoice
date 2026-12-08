@@ -53,7 +53,7 @@ const HEADER_FIELDS: { key: HeaderFieldKey; label: string; placeholder?: string 
   { key: "invoice_date", label: "Invoice Date", placeholder: "YYYY-MM-DD" },
   { key: "due_date", label: "Due Date", placeholder: "YYYY-MM-DD" },
   { key: "po_number", label: "PO Number", placeholder: "Optional" },
-  { key: "currency", label: "Currency (ISO 4217)", placeholder: "GBP, EUR, USD, JPY" },
+  { key: "currency", label: "Currency (ISO 4217)", placeholder: "INR, GBP, EUR, USD, JPY" },
   { key: "subtotal", label: "Subtotal", placeholder: "0.00" },
   { key: "tax_amount", label: "Tax / VAT", placeholder: "0.00" },
   { key: "discount", label: "Discount", placeholder: "0.00" },
@@ -509,14 +509,14 @@ export default function HomePage() {
                     </p>
                     {result.duplicate_result.matches.length > 0 && (
                       <div className="space-y-2.5">
-                        {result.duplicate_result.matches.map((m) => (
+                        {result.duplicate_result.matches.map((m, index) => (
                           <div
                             key={`${m.matched_id}-${m.level}`}
                             className="space-y-1.5 rounded-lg border bg-muted/40 p-3 text-xs"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="font-medium">
-                                Match: <span className="font-mono">{m.matched_id}</span>
+                                Matching Record {index + 1}
                               </span>
                               <Badge variant="outline" className="text-[11px]">
                                 Level: {m.level}
@@ -564,6 +564,11 @@ export default function HomePage() {
                         <div className="space-y-0.5 pr-4">
                           <div className="text-sm font-medium">{chk.name}</div>
                           <div className="text-xs text-muted-foreground">{chk.explanation}</div>
+                          {chk.related_values?.root_cause && (
+                            <div className="text-[11px] font-medium text-amber-700">
+                              Root cause: fix {chk.related_values.root_cause.replace(/_/g, " ")} first
+                            </div>
+                          )}
                         </div>
                         <div className="shrink-0">
                           <CheckStatusBadge status={chk.status} />
@@ -625,7 +630,11 @@ export default function HomePage() {
                                 className="truncate text-[11px] text-muted-foreground"
                                 title={fieldMeta.source_text}
                               >
-                                Evidence: &ldquo;{fieldMeta.source_text}&rdquo;
+                                {fieldMeta.value &&
+                                fieldMeta.source_text.toLowerCase() !==
+                                  String(fieldMeta.value).toLowerCase()
+                                  ? `Normalized: ${fieldMeta.value} · Original: "${fieldMeta.source_text}"`
+                                  : `Evidence: "${fieldMeta.source_text}"`}
                               </p>
                             )}
                           </div>

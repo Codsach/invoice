@@ -130,3 +130,70 @@ def test_potential_duplicate_forces_review_even_when_math_passes():
     checks = run_financial_checks(inv)
     dup = DuplicateResult(tier=DuplicateTier.POTENTIAL, summary="Potential match", matches=[])
     assert determine_outcome(inv, checks, dup) == Outcome.REVIEW_REQUIRED
+
+
+def test_inr_invoice_two_decimals_and_reconciliation_passes():
+    inv = InvoiceData(
+        vendor_name=_f("Kaveri Tech Solutions Pvt Ltd"),
+        invoice_number=_f("INV-INR-2026-01"),
+        invoice_date=_f("04-Dec-2026"),
+        due_date=_f("19-Dec-2026"),
+        po_number=_f(None, FieldState.MISSING),
+        currency=_f("INR"),
+        line_items=[
+            LineItem(
+                description=_f("Service A"),
+                quantity=_f(Decimal("6")),
+                unit_price=_f(Decimal("650.00")),
+                line_total=_f(Decimal("3900.00")),
+            ),
+            LineItem(
+                description=_f("Service B"),
+                quantity=_f(Decimal("4")),
+                unit_price=_f(Decimal("380.00")),
+                line_total=_f(Decimal("1520.00")),
+            ),
+        ],
+        subtotal=_f(Decimal("5420.00")),
+        tax_amount=_f(Decimal("975.60")),
+        discount=_f(Decimal("0.00")),
+        grand_total=_f(Decimal("6395.60")),
+    )
+    checks = run_financial_checks(inv)
+    by_id = _check_map(checks)
+    assert by_id["currency_validity"].status == CheckStatus.PASS
+    assert by_id["date_validity"].status == CheckStatus.PASS
+    assert by_id["line_item_math"].status == CheckStatus.PASS
+    assert by_id["subtotal_math"].status == CheckStatus.PASS
+    assert by_id["total_reconciliation"].status == CheckStatus.PASS
+    assert determine_outcome(inv, checks) == Outcome.CHECKS_PASSED
+
+
+def test_existing_supported_currencies_preserved():
+    from backend.validators.currencies import SUPPORTED_CURRENCIES
+
+    for code in ("GBP", "EUR", "USD", "CAD", "AUD", "NZD", "CHF", "INR", "JPY", "KRW"):
+        assert code in SUPPORTED_CURRENCIES
+
+
+def test_invalid_calendar_date_vs_unsupported_format_distinguished():
+    inv_bad = _clean_gbp_invoice()
+    inv_bad.invoice_date = _f("2026-02-30", FieldState.UNCERTAIN)
+    bad_checks = _check_map(run_financial_checks(inv_bad))
+    assert bad_checks["date_validity"].status == CheckStatus.FAIL
+    assert "not a valid calendar date" in bad_checks["date_validity"].explanation
+
+    inv_fmt = _clean_gbp_invoice()
+    inv_fmt.invoice_date = _f("Dec 2026", FieldState.UNCERTAIN)
+    fmt_checks = _check_map(run_financial_checks(inv_fmt))
+    assert fmt_checks["date_validity"].status == CheckStatus.WARN
+    assert "unsupported date format" in fmt_checks["date_validity"].explanation.lower()
+
+
+def test_ambiguous_numeric_date_flags_warn_for_review():
+    inv = _clean_gbp_invoice()
+    inv.invoice_date = _f("04/05/2026", FieldState.UNCERTAIN)
+    checks = _check_map(run_financial_checks(inv))
+    assert checks["date_validity"].status == CheckStatus.WARN
+    assert "ambiguous" in checks["date_validity"].explanation.lower()
+    assert determine_outcome(inv, list(checks.values())) == Outcome.REVIEW_REQUIRED

@@ -54,8 +54,38 @@ def _run_ocr_on_image(image: Image.Image) -> str:
 
     normalized = ImageOps.exif_transpose(image).convert("RGB")
     try:
+        data = pytesseract.image_to_data(
+            normalized,
+            output_type=pytesseract.Output.DICT,
+            config="--psm 6",
+            timeout=settings.ocr_timeout_seconds,
+        )
+        lines: dict[tuple[int, int, int], list[tuple[int, str]]] = {}
+        n = len(data.get("text", []))
+        for i in range(n):
+            word = (data["text"][i] or "").strip()
+            if not word:
+                continue
+            key = (
+                int(data["block_num"][i]),
+                int(data["par_num"][i]),
+                int(data["line_num"][i]),
+            )
+            left = int(data["left"][i])
+            lines.setdefault(key, []).append((left, word))
+
+        if lines:
+            reconstructed: list[str] = []
+            for key in sorted(lines.keys()):
+                row_words = [w for _, w in sorted(lines[key], key=lambda pair: pair[0])]
+                reconstructed.append("  ".join(row_words))
+            joined = "\n".join(reconstructed).strip()
+            if joined:
+                return joined
+
         return pytesseract.image_to_string(
             normalized,
+            config="--psm 6",
             timeout=settings.ocr_timeout_seconds,
         )
     except RuntimeError as exc:

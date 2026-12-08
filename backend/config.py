@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     )
 
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
 
     registry_mode: str = "memory"  # "memory" | "sqlite"
     sqlite_path: str = "./smartdocs_registry.db"
@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     max_pdf_pages: int = 10
     max_image_pixels: int = 25_000_000
     ocr_timeout_seconds: int = 30
-    llm_timeout_seconds: int = 20
+    llm_timeout_seconds: int = 30
     processing_timeout_seconds: int = 60
     tesseract_cmd: str = ""
 
