@@ -96,3 +96,20 @@ def test_regex_fallback_always_marks_extracted_fields_uncertain():
     assert inv.vendor_name.state == FieldState.UNCERTAIN
     assert inv.invoice_number.state == FieldState.UNCERTAIN
     assert inv.grand_total.state == FieldState.UNCERTAIN
+
+
+def test_regex_fallback_handles_uncommad_five_digit_jpy_amounts():
+    from backend.services.regex_fallback import extract_with_regex
+
+    raw_text = (
+        "Tokyo Stationery KK\n"
+        "Invoice Number: JP-401\n"
+        "Currency: JPY\n"
+        "Subtotal: 12500\n"
+        "Tax: 1250\n"
+        "Grand Total: 13750\n"
+    )
+    rx = extract_with_regex(raw_text)
+    assert rx.subtotal == "12500"
+    assert rx.tax_amount == "1250"
+    assert rx.grand_total == "13750"

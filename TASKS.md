@@ -30,8 +30,8 @@
 - [x] Implement the core workflow directly in `frontend/src/app/page.tsx` (upload + privacy/reset notices, `"Waking the server…"` `/health` state, `URL.createObjectURL` preview with cleanup, outcome banner with non-authorization disclaimer, editable fields & line items with state badges + `source_text`, financial checks, duplicate matches, error state) before splitting into extra components.
 
 ## Block 5: Local E2E, Synthetic Test Invoices & Verification Log (Est. 0:30)
-- [ ] Generate 5–7 **synthetic** test invoices (clean PDF, low-quality scan, missing fields, identical/formatted duplicate, arithmetic error, corrupt/unsupported file, `JPY` or unmodeled fee).
-- [ ] Run each invoice locally end-to-end against `backend/` + `frontend/`, fix any real bugs discovered, and record actual outcomes in `docs/VERIFICATION_LOG.md`.
+- [x] Generate 5–7 **synthetic** test invoices (clean PDF, low-quality scan, missing fields, identical/formatted duplicate, arithmetic error, corrupt/unsupported file, `JPY` or unmodeled fee).
+- [x] Run each invoice locally end-to-end against `backend/` + `frontend/`, fix any real bugs discovered, and record actual outcomes in `docs/VERIFICATION_LOG.md`.
 
 ## Block 6: Time-Boxed Deployment (Est. 0:30, Hard Cap 0:45)
 - [ ] Add `backend/Dockerfile` (`python:3.11-slim` + `tesseract-ocr` + single Uvicorn worker `--workers 1`) and verify local Docker build/run.

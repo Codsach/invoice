@@ -27,7 +27,7 @@ _ISO_CURRENCY_RE = re.compile(
     r"\b(GBP|EUR|USD|CAD|AUD|NZD|CHF|JPY|KRW)\b",
     re.IGNORECASE,
 )
-_AMOUNT_PATTERN = r"([£€$¥]?\s*-?\d{1,3}(?:,\d{3})*(?:\.\d{1,4})?|[£€$¥]?\s*-?\d+(?:\.\d{1,4})?)"
+_AMOUNT_PATTERN = r"([£€$¥]?\s*-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,4})?)"
 _SUBTOTAL_RE = re.compile(rf"(?:sub\s*-?\s*total|net\s*amount)\s*[:\-]?\s*{_AMOUNT_PATTERN}", re.IGNORECASE)
 _TAX_RE = re.compile(rf"(?:vat|tax|gst)(?:\s*\([^)]+\))?\s*[:\-]?\s*{_AMOUNT_PATTERN}", re.IGNORECASE)
 _DISCOUNT_RE = re.compile(rf"(?:discount)\s*[:\-]?\s*{_AMOUNT_PATTERN}", re.IGNORECASE)
