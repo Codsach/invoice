@@ -509,14 +509,14 @@ export default function HomePage() {
                     </p>
                     {result.duplicate_result.matches.length > 0 && (
                       <div className="space-y-2.5">
-                        {result.duplicate_result.matches.map((m, index) => (
+                        {result.duplicate_result.matches.map((m, idx) => (
                           <div
                             key={`${m.matched_id}-${m.level}`}
                             className="space-y-1.5 rounded-lg border bg-muted/40 p-3 text-xs"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="font-medium">
-                                Matching Record {index + 1}
+                                Matching Record {idx + 1}
                               </span>
                               <Badge variant="outline" className="text-[11px]">
                                 Level: {m.level}
