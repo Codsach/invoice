@@ -22,6 +22,7 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -47,44 +48,53 @@ import {
 type HeaderFieldKey = Exclude<keyof CorrectedFieldsInput, "line_items">;
 
 const HEADER_FIELDS: { key: HeaderFieldKey; label: string; placeholder?: string }[] = [
-  { key: "vendor_name", label: "Vendor Name" },
-  { key: "invoice_number", label: "Invoice Number" },
+  { key: "vendor_name", label: "Vendor Name", placeholder: "Supplier name" },
+  { key: "invoice_number", label: "Invoice Number", placeholder: "e.g. INV-2026-001" },
   { key: "invoice_date", label: "Invoice Date", placeholder: "YYYY-MM-DD" },
   { key: "due_date", label: "Due Date", placeholder: "YYYY-MM-DD" },
-  { key: "po_number", label: "PO Number" },
-  { key: "currency", label: "Currency (ISO)", placeholder: "GBP, EUR, USD, JPY..." },
-  { key: "subtotal", label: "Subtotal" },
-  { key: "tax_amount", label: "Tax / VAT" },
-  { key: "discount", label: "Discount" },
-  { key: "grand_total", label: "Grand Total" },
+  { key: "po_number", label: "PO Number", placeholder: "Optional" },
+  { key: "currency", label: "Currency (ISO 4217)", placeholder: "GBP, EUR, USD, JPY" },
+  { key: "subtotal", label: "Subtotal", placeholder: "0.00" },
+  { key: "tax_amount", label: "Tax / VAT", placeholder: "0.00" },
+  { key: "discount", label: "Discount", placeholder: "0.00" },
+  { key: "grand_total", label: "Grand Total", placeholder: "0.00" },
 ];
 
 function FieldStateBadge({ state }: { state: FieldState }) {
   switch (state) {
     case "extracted":
       return (
-        <Badge variant="secondary" className="gap-1 text-emerald-700 bg-emerald-50 border-emerald-200">
+        <Badge
+          variant="secondary"
+          className="gap-1 border-emerald-200 bg-emerald-50 text-emerald-700"
+        >
           <CheckCircle2 className="h-3 w-3" />
           Extracted
         </Badge>
       );
     case "corrected":
       return (
-        <Badge variant="secondary" className="gap-1 text-blue-700 bg-blue-50 border-blue-200">
+        <Badge
+          variant="secondary"
+          className="gap-1 border-blue-200 bg-blue-50 text-blue-700"
+        >
           <CheckCircle2 className="h-3 w-3" />
           Corrected
         </Badge>
       );
     case "uncertain":
       return (
-        <Badge variant="secondary" className="gap-1 text-amber-800 bg-amber-50 border-amber-300">
+        <Badge
+          variant="secondary"
+          className="gap-1 border-amber-300 bg-amber-50 text-amber-800"
+        >
           <AlertTriangle className="h-3 w-3" />
           Uncertain
         </Badge>
       );
     case "missing":
       return (
-        <Badge variant="outline" className="gap-1 text-slate-600">
+        <Badge variant="outline" className="gap-1 text-muted-foreground">
           <HelpCircle className="h-3 w-3" />
           Missing
         </Badge>
@@ -96,14 +106,20 @@ function CheckStatusBadge({ status }: { status: CheckStatus }) {
   switch (status) {
     case "pass":
       return (
-        <Badge variant="secondary" className="gap-1 text-emerald-700 bg-emerald-50 border-emerald-200">
+        <Badge
+          variant="secondary"
+          className="gap-1 border-emerald-200 bg-emerald-50 text-emerald-700"
+        >
           <CheckCircle2 className="h-3 w-3" />
           Pass
         </Badge>
       );
     case "warn":
       return (
-        <Badge variant="secondary" className="gap-1 text-amber-800 bg-amber-50 border-amber-300">
+        <Badge
+          variant="secondary"
+          className="gap-1 border-amber-300 bg-amber-50 text-amber-800"
+        >
           <AlertTriangle className="h-3 w-3" />
           Warn
         </Badge>
@@ -117,7 +133,10 @@ function CheckStatusBadge({ status }: { status: CheckStatus }) {
       );
     case "unverifiable":
       return (
-        <Badge variant="outline" className="gap-1 text-amber-800 border-amber-300 bg-amber-50/60">
+        <Badge
+          variant="outline"
+          className="gap-1 border-amber-300 bg-amber-50/70 text-amber-800"
+        >
           <HelpCircle className="h-3 w-3" />
           Cannot Verify
         </Badge>
@@ -136,14 +155,20 @@ function DuplicateTierBadge({ tier }: { tier: DuplicateTier }) {
       );
     case "potential":
       return (
-        <Badge variant="secondary" className="gap-1 text-amber-800 bg-amber-50 border-amber-300">
+        <Badge
+          variant="secondary"
+          className="gap-1 border-amber-300 bg-amber-50 text-amber-800"
+        >
           <AlertTriangle className="h-3.5 w-3.5" />
           Potential Duplicate
         </Badge>
       );
     case "none_found":
       return (
-        <Badge variant="secondary" className="gap-1 text-emerald-700 bg-emerald-50 border-emerald-200">
+        <Badge
+          variant="secondary"
+          className="gap-1 border-emerald-200 bg-emerald-50 text-emerald-700"
+        >
           <CheckCircle2 className="h-3.5 w-3.5" />
           None Found
         </Badge>
@@ -186,78 +211,101 @@ export default function HomePage() {
     file?.type === "application/pdf" || file?.name.toLowerCase().endsWith(".pdf");
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
-        {/* Top Bar */}
-        <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-              SmartDocs Invoice Verification
-            </h1>
-            <p className="text-sm text-slate-600">
-              Extract fields, run deterministic financial checks, and flag potential duplicates before payment entry.
-            </p>
+    <div className="min-h-screen bg-muted/30 text-foreground">
+      {/* Sticky Top Navbar */}
+      <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <FileText className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-lg font-semibold leading-tight tracking-tight">
+                SmartDocs Invoice Verification
+              </h1>
+              <p className="text-xs text-muted-foreground">
+                Extract structured fields, verify arithmetic, and flag duplicates before payment entry.
+              </p>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+
+          <div className="flex flex-wrap items-center gap-2.5">
             {wakingServer ? (
-              <Badge variant="outline" className="gap-1.5 text-slate-700">
+              <Badge variant="outline" className="h-7 gap-1.5 px-2.5 text-xs">
                 <Loader2 className="h-3 w-3 animate-spin" />
                 Waking the server…
               </Badge>
             ) : backendReady ? (
-              <Badge variant="secondary" className="gap-1.5 text-emerald-700 bg-emerald-50 border-emerald-200">
+              <Badge
+                variant="secondary"
+                className="h-7 gap-1.5 border-emerald-200 bg-emerald-50 px-2.5 text-xs text-emerald-700"
+              >
                 <CheckCircle2 className="h-3 w-3" />
                 Backend ready ({registryMode})
               </Badge>
             ) : (
-              <Badge variant="destructive" className="gap-1.5">
+              <Badge variant="destructive" className="h-7 gap-1.5 px-2.5 text-xs">
                 <AlertCircle className="h-3 w-3" />
                 Backend unreachable
               </Badge>
             )}
+
             <Button variant="outline" size="sm" onClick={resetRegistry}>
               <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
               Reset Registry
             </Button>
           </div>
-        </header>
+        </div>
+      </header>
 
-        {/* Privacy & Hosted Persistence Disclosures */}
-        <div className="grid gap-3 md:grid-cols-2">
-          <Alert className="bg-white border-slate-200">
-            <FileText className="h-4 w-4 text-slate-600" />
-            <AlertTitle className="text-xs font-semibold uppercase tracking-wide text-slate-700">
-              External AI & Privacy Notice
+      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        {/* Privacy & Scope Disclosures */}
+        <section className="grid gap-4 md:grid-cols-2">
+          <Alert className="bg-card shadow-xs">
+            <FileText className="h-4 w-4 text-muted-foreground" />
+            <AlertTitle className="text-xs font-semibold uppercase tracking-wide">
+              External AI &amp; Privacy Notice
             </AlertTitle>
-            <AlertDescription className="text-xs text-slate-600">
-              Extracted text from uploaded invoices is sent to Google Gemini for structured field extraction. Original documents are deleted immediately after processing and are never stored.
+            <AlertDescription className="text-xs leading-relaxed">
+              Extracted invoice text is sent to Google Gemini for structured field extraction.
+              Uploaded files are deleted immediately after processing and are never stored.
             </AlertDescription>
           </Alert>
-          <Alert className="bg-white border-slate-200">
-            <AlertTriangle className="h-4 w-4 text-slate-600" />
-            <AlertTitle className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+
+          <Alert className="bg-card shadow-xs">
+            <AlertTriangle className="h-4 w-4 text-muted-foreground" />
+            <AlertTitle className="text-xs font-semibold uppercase tracking-wide">
               Prototype Scope Notice
             </AlertTitle>
-            <AlertDescription className="text-xs text-slate-600">
+            <AlertDescription className="text-xs leading-relaxed">
               {registryMode === "memory"
-                ? "In hosted demo mode, the duplicate-check registry is in-memory and resets on server restart. "
+                ? "Hosted demo mode stores duplicate history in memory and resets on server restart. "
                 : "Local SQLite registry is active for development testing. "}
-              This tool assists review only and never authorizes or initiates payment.
+              This tool assists human review only and never authorizes payment.
             </AlertDescription>
           </Alert>
-        </div>
+        </section>
 
         {registryClearedNotice && (
-          <Alert className="bg-emerald-50 border-emerald-200 text-emerald-900">
+          <Alert className="border-emerald-200 bg-emerald-50 text-emerald-900">
             <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-            <AlertDescription>{registryClearedNotice}</AlertDescription>
+            <AlertTitle className="text-sm font-medium">Registry Cleared</AlertTitle>
+            <AlertDescription className="text-emerald-800">
+              {registryClearedNotice}
+            </AlertDescription>
           </Alert>
         )}
 
         {/* IDLE: Upload Zone */}
         {status === "idle" && (
-          <Card className="border-dashed border-2 border-slate-300 bg-white">
-            <CardContent className="pt-8 pb-8">
+          <Card className="shadow-xs">
+            <CardHeader>
+              <CardTitle className="text-base">Upload Supplier Invoice</CardTitle>
+              <CardDescription>
+                Upload a digital PDF, scanned PDF, or image to extract fields and run verification checks.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
               <div
                 onDragOver={(e) => {
                   e.preventDefault();
@@ -269,17 +317,29 @@ export default function HomePage() {
                   setIsDragging(false);
                   handleFiles(e.dataTransfer.files);
                 }}
-                className={`flex flex-col items-center justify-center rounded-lg p-8 text-center transition-colors ${
-                  isDragging ? "bg-slate-100" : "bg-slate-50/60"
+                className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-12 text-center transition-colors ${
+                  isDragging
+                    ? "border-primary bg-primary/5"
+                    : "border-border bg-muted/30 hover:bg-muted/50"
                 }`}
               >
-                <Upload className="h-10 w-10 text-slate-400 mb-3" />
-                <h2 className="text-base font-medium text-slate-900">
-                  Upload a supplier invoice to verify
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-background shadow-xs border">
+                  <Upload className="h-5 w-5 text-muted-foreground" />
+                </div>
+                <h2 className="text-base font-medium">
+                  Drag and drop your invoice here
                 </h2>
-                <p className="mt-1 text-sm text-slate-600">
-                  Drag and drop a PDF, PNG, or JPG/JPEG file here (max 10 MB), or browse from your computer.
+                <p className="mt-1 max-w-md text-sm text-muted-foreground">
+                  Supports PDF, PNG, and JPG/JPEG up to 10 MB (max 10 pages for PDFs).
                 </p>
+
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                  <Badge variant="outline">PDF</Badge>
+                  <Badge variant="outline">PNG</Badge>
+                  <Badge variant="outline">JPG / JPEG</Badge>
+                  <Badge variant="outline">Max 10 MB</Badge>
+                </div>
+
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -288,9 +348,10 @@ export default function HomePage() {
                   onChange={(e) => handleFiles(e.target.files)}
                 />
                 <Button
-                  className="mt-4"
+                  className="mt-6"
                   onClick={() => fileInputRef.current?.click()}
                 >
+                  <Upload className="mr-2 h-4 w-4" />
                   Select Invoice File
                 </Button>
               </div>
@@ -300,13 +361,13 @@ export default function HomePage() {
 
         {/* PROCESSING */}
         {status === "processing" && (
-          <Card>
-            <CardContent className="py-12 flex flex-col items-center justify-center text-center gap-3">
-              <Loader2 className="h-8 w-8 animate-spin text-slate-700" />
-              <div className="text-base font-medium text-slate-900">
-                Processing {file?.name ?? "invoice"}…
+          <Card className="shadow-xs">
+            <CardContent className="flex flex-col items-center justify-center gap-3 py-16 text-center">
+              <Loader2 className="h-9 w-9 animate-spin text-primary" />
+              <div className="text-base font-medium">
+                Processing <span className="font-mono text-sm">{file?.name ?? "invoice"}</span>…
               </div>
-              <p className="text-sm text-slate-600 max-w-md">
+              <p className="max-w-md text-sm text-muted-foreground">
                 {wakingServer
                   ? "Waking the server and running text extraction, deterministic checks, and duplicate detection."
                   : "Extracting text, verifying source evidence, running financial checks, and checking for duplicates."}
@@ -317,14 +378,16 @@ export default function HomePage() {
 
         {/* ERROR STATE */}
         {status === "error" && error && (
-          <Alert variant="destructive" className="bg-red-50 border-red-200 text-red-900">
+          <Alert variant="destructive" className="border-destructive/30 bg-destructive/5">
             <AlertCircle className="h-4 w-4" />
-            <AlertTitle>Processing Failed ({error.code})</AlertTitle>
-            <AlertDescription className="mt-2 flex flex-col gap-3">
+            <AlertTitle className="font-semibold">
+              Processing Failed ({error.code})
+            </AlertTitle>
+            <AlertDescription className="mt-2 flex flex-col gap-4">
               <span>{error.message}</span>
               <div>
                 <Button variant="outline" size="sm" onClick={reset}>
-                  Try Another Invoice
+                  Upload Another Invoice
                 </Button>
               </div>
             </AlertDescription>
@@ -335,33 +398,44 @@ export default function HomePage() {
         {status === "results" && result && edits && (
           <div className="space-y-6">
             {/* Overall Outcome Banner */}
-            {result.outcome === "checks_passed" ? (
-              <Alert className="bg-emerald-50 border-emerald-300 text-emerald-950">
-                <CheckCircle2 className="h-5 w-5 text-emerald-700" />
-                <AlertTitle className="text-base font-semibold">
-                  Checks Passed — No issues detected by implemented checks
-                </AlertTitle>
-                <AlertDescription className="text-sm mt-1">
-                  <strong>Important:</strong> This does not approve or authorize payment. A clerk remains responsible for the final decision.
-                </AlertDescription>
-              </Alert>
-            ) : (
-              <Alert className="bg-amber-50 border-amber-300 text-amber-950">
-                <AlertTriangle className="h-5 w-5 text-amber-700" />
-                <AlertTitle className="text-base font-semibold">
-                  Human Review Required
-                </AlertTitle>
-                <AlertDescription className="text-sm mt-1">
-                  One or more fields, financial checks, or duplicate signals require a clerk&apos;s inspection before proceeding.
-                </AlertDescription>
-              </Alert>
-            )}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
+              {result.outcome === "checks_passed" ? (
+                <Alert className="flex-1 border-emerald-300 bg-emerald-50 text-emerald-950">
+                  <CheckCircle2 className="h-5 w-5 text-emerald-700" />
+                  <AlertTitle className="text-base font-semibold">
+                    Checks Passed — No issues detected by implemented checks
+                  </AlertTitle>
+                  <AlertDescription className="mt-1 text-sm text-emerald-900">
+                    <strong>Important:</strong> This does not approve or authorize payment. A clerk
+                    remains responsible for the final decision.
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <Alert className="flex-1 border-amber-300 bg-amber-50 text-amber-950">
+                  <AlertTriangle className="h-5 w-5 text-amber-700" />
+                  <AlertTitle className="text-base font-semibold">
+                    Human Review Required
+                  </AlertTitle>
+                  <AlertDescription className="mt-1 text-sm text-amber-900">
+                    One or more fields, financial checks, or duplicate signals require a clerk&apos;s
+                    inspection before proceeding.
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              <div className="flex items-center sm:justify-end">
+                <Button variant="outline" onClick={reset} className="w-full sm:w-auto">
+                  <Upload className="mr-2 h-4 w-4" />
+                  New Invoice
+                </Button>
+              </div>
+            </div>
 
             {result.notice && (
-              <Alert className="bg-amber-50/70 border-amber-200 text-amber-900">
+              <Alert className="border-amber-200 bg-amber-50/70 text-amber-950">
                 <AlertTriangle className="h-4 w-4 text-amber-700" />
                 <AlertTitle>Extraction Notice ({result.extraction_mode})</AlertTitle>
-                <AlertDescription>{result.notice}</AlertDescription>
+                <AlertDescription className="text-amber-900">{result.notice}</AlertDescription>
               </Alert>
             )}
 
@@ -373,82 +447,98 @@ export default function HomePage() {
               </Alert>
             )}
 
-            {/* Side-by-Side Preview & Review Panels */}
-            <div className="grid gap-6 lg:grid-cols-12">
-              {/* Left: Original Document Preview */}
-              <Card className="lg:col-span-5 flex flex-col">
-                <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0">
-                  <div>
+            {/* Side-by-Side Workspace */}
+            <div className="grid items-start gap-6 lg:grid-cols-12">
+              {/* Left: Sticky Original Document Preview */}
+              <Card className="shadow-xs lg:sticky lg:top-20 lg:col-span-5">
+                <CardHeader className="border-b pb-4">
+                  <div className="flex items-center justify-between gap-2">
                     <CardTitle className="text-base">Original Document</CardTitle>
-                    <CardDescription className="text-xs truncate max-w-[260px]">
-                      {file?.name} (in-memory preview; lost on refresh)
-                    </CardDescription>
+                    <Badge variant="outline" className="font-mono text-[11px]">
+                      {isPdf ? "PDF" : "IMAGE"}
+                    </Badge>
                   </div>
-                  <Button variant="outline" size="sm" onClick={reset}>
-                    New Invoice
-                  </Button>
+                  <CardDescription className="truncate text-xs">
+                    {file?.name} · In-memory preview (cleared on refresh)
+                  </CardDescription>
                 </CardHeader>
-                <CardContent className="flex-1 min-h-[480px]">
+                <CardContent className="pt-4">
                   {objectUrl ? (
                     isPdf ? (
                       <iframe
                         src={objectUrl}
                         title="Invoice PDF Preview"
-                        className="w-full h-[640px] rounded border border-slate-200 bg-white"
+                        className="h-[680px] w-full rounded-md border bg-white"
                       />
                     ) : (
-                      <div className="w-full max-h-[640px] overflow-auto rounded border border-slate-200 bg-white p-2 flex justify-center">
+                      <div className="flex max-h-[680px] w-full justify-center overflow-auto rounded-md border bg-white p-2">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={objectUrl}
                           alt="Uploaded invoice preview"
-                          className="max-w-full h-auto object-contain"
+                          className="h-auto max-w-full object-contain"
                         />
                       </div>
                     )
                   ) : (
-                    <div className="text-sm text-slate-500">Preview unavailable.</div>
+                    <div className="py-12 text-center text-sm text-muted-foreground">
+                      Preview unavailable.
+                    </div>
                   )}
                 </CardContent>
               </Card>
 
               {/* Right: Duplicate, Financial Checks & Editable Fields */}
-              <div className="lg:col-span-7 space-y-6">
-                {/* Duplicate Detection Panel */}
-                <Card>
-                  <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0">
-                    <div>
-                      <CardTitle className="text-base">Duplicate Detection</CardTitle>
-                      <CardDescription className="text-xs">
-                        Record ID: <span className="font-mono">{result.id}</span>
-                      </CardDescription>
+              <div className="space-y-6 lg:col-span-7">
+                {/* Duplicate Detection Card */}
+                <Card className="shadow-xs">
+                  <CardHeader className="border-b pb-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <CardTitle className="text-base">Duplicate Detection</CardTitle>
+                        <CardDescription className="mt-0.5 text-xs">
+                          Record ID: <span className="font-mono">{result.id}</span>
+                        </CardDescription>
+                      </div>
+                      <DuplicateTierBadge tier={result.duplicate_result.tier} />
                     </div>
-                    <DuplicateTierBadge tier={result.duplicate_result.tier} />
                   </CardHeader>
-                  <CardContent className="space-y-3">
-                    <p className="text-sm text-slate-700">{result.duplicate_result.summary}</p>
+                  <CardContent className="space-y-3 pt-4">
+                    <p className="text-sm text-muted-foreground">
+                      {result.duplicate_result.summary}
+                    </p>
                     {result.duplicate_result.matches.length > 0 && (
-                      <div className="space-y-2">
+                      <div className="space-y-2.5">
                         {result.duplicate_result.matches.map((m) => (
                           <div
                             key={`${m.matched_id}-${m.level}`}
-                            className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs space-y-1"
+                            className="space-y-1.5 rounded-lg border bg-muted/40 p-3 text-xs"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-semibold text-slate-900">
-                                Matched Record: <span className="font-mono">{m.matched_id}</span>
+                              <span className="font-medium">
+                                Match: <span className="font-mono">{m.matched_id}</span>
                               </span>
                               <Badge variant="outline" className="text-[11px]">
                                 Level: {m.level}
                               </Badge>
                             </div>
-                            <div className="text-slate-700">
-                              Vendor: {m.matched_vendor ?? "—"} | Invoice #:{" "}
-                              {m.matched_invoice_number ?? "—"} | Total:{" "}
-                              {m.matched_currency ?? ""} {m.matched_total ?? "—"}
+                            <div className="grid gap-1 text-muted-foreground sm:grid-cols-3">
+                              <div>
+                                <span className="font-medium text-foreground">Vendor:</span>{" "}
+                                {m.matched_vendor ?? "—"}
+                              </div>
+                              <div>
+                                <span className="font-medium text-foreground">Invoice #:</span>{" "}
+                                {m.matched_invoice_number ?? "—"}
+                              </div>
+                              <div>
+                                <span className="font-medium text-foreground">Total:</span>{" "}
+                                {m.matched_currency ?? ""} {m.matched_total ?? "—"}
+                              </div>
                             </div>
-                            <div className="text-slate-600">
-                              Matched fields: {m.matched_fields.join(", ")}
+                            <div className="text-muted-foreground">
+                              <span className="font-medium text-foreground">Matched fields:</span>{" "}
+                              {m.matched_fields.join(", ")}
                             </div>
                           </div>
                         ))}
@@ -457,23 +547,23 @@ export default function HomePage() {
                   </CardContent>
                 </Card>
 
-                {/* Financial Validation Panel */}
-                <Card>
-                  <CardHeader className="pb-3">
+                {/* Financial Validation Card */}
+                <Card className="shadow-xs">
+                  <CardHeader className="border-b pb-4">
                     <CardTitle className="text-base">Deterministic Financial Checks</CardTitle>
                     <CardDescription className="text-xs">
-                      Computed with exact Decimal arithmetic (never AI).
+                      Computed with exact Python Decimal arithmetic (never delegated to AI).
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="space-y-2">
+                  <CardContent className="divide-y pt-2">
                     {result.checks.map((chk) => (
                       <div
                         key={chk.id}
-                        className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 rounded-md border border-slate-200 p-3"
+                        className="flex flex-col gap-2 py-3 first:pt-2 last:pb-1 sm:flex-row sm:items-center sm:justify-between"
                       >
-                        <div className="space-y-0.5">
-                          <div className="text-sm font-medium text-slate-900">{chk.name}</div>
-                          <div className="text-xs text-slate-600">{chk.explanation}</div>
+                        <div className="space-y-0.5 pr-4">
+                          <div className="text-sm font-medium">{chk.name}</div>
+                          <div className="text-xs text-muted-foreground">{chk.explanation}</div>
                         </div>
                         <div className="shrink-0">
                           <CheckStatusBadge status={chk.status} />
@@ -483,33 +573,36 @@ export default function HomePage() {
                   </CardContent>
                 </Card>
 
-                {/* Extracted Fields & Corrections */}
-                <Card>
-                  <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0">
-                    <div>
-                      <CardTitle className="text-base">Extracted Fields &amp; Evidence</CardTitle>
-                      <CardDescription className="text-xs">
-                        Edit any incorrect or missing fields and click Re-verify.
-                      </CardDescription>
+                {/* Extracted Fields & Corrections Card */}
+                <Card className="shadow-xs">
+                  <CardHeader className="border-b pb-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <CardTitle className="text-base">Extracted Fields &amp; Evidence</CardTitle>
+                        <CardDescription className="mt-0.5 text-xs">
+                          Review source evidence, correct any misread values, and re-verify.
+                        </CardDescription>
+                      </div>
+                      <Button onClick={verifyEdits} disabled={isVerifying} size="sm">
+                        {isVerifying ? (
+                          <>
+                            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                            Verifying…
+                          </>
+                        ) : (
+                          "Re-verify Corrections"
+                        )}
+                      </Button>
                     </div>
-                    <Button onClick={verifyEdits} disabled={isVerifying} size="sm">
-                      {isVerifying ? (
-                        <>
-                          <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                          Verifying…
-                        </>
-                      ) : (
-                        "Re-verify Corrections"
-                      )}
-                    </Button>
                   </CardHeader>
-                  <CardContent className="space-y-6">
-                    <div className="grid gap-4 sm:grid-cols-2">
+
+                  <CardContent className="space-y-6 pt-5">
+                    <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
                       {HEADER_FIELDS.map(({ key, label, placeholder }) => {
                         const fieldMeta = result.invoice[key] as FieldValue<string>;
                         return (
                           <div key={key} className="space-y-1.5">
-                            <div className="flex items-center justify-between gap-2">
+                            <div className="flex min-h-6 items-center justify-between gap-2">
                               <Label htmlFor={`field-${key}`} className="text-xs font-medium">
                                 {label}
                               </Label>
@@ -520,13 +613,18 @@ export default function HomePage() {
                               value={edits[key]}
                               placeholder={placeholder}
                               onChange={(e) => updateHeaderField(key, e.target.value)}
-                              className="h-8 text-sm"
+                              className="h-9 text-sm"
                             />
                             {fieldMeta.reason && (
-                              <p className="text-[11px] text-amber-700">{fieldMeta.reason}</p>
+                              <p className="text-[11px] leading-snug text-amber-700">
+                                {fieldMeta.reason}
+                              </p>
                             )}
                             {fieldMeta.source_text && (
-                              <p className="text-[11px] text-slate-500 truncate" title={fieldMeta.source_text}>
+                              <p
+                                className="truncate text-[11px] text-muted-foreground"
+                                title={fieldMeta.source_text}
+                              >
                                 Evidence: &ldquo;{fieldMeta.source_text}&rdquo;
                               </p>
                             )}
@@ -536,28 +634,34 @@ export default function HomePage() {
                     </div>
 
                     {/* Line Items Table */}
-                    <div className="space-y-2">
+                    <div className="space-y-3 border-t pt-5">
                       <div className="flex items-center justify-between">
-                        <Label className="text-sm font-medium">Line Items</Label>
+                        <div>
+                          <Label className="text-sm font-medium">Line Items</Label>
+                          <p className="text-xs text-muted-foreground">
+                            Edit, add, or remove line items to verify subtotal arithmetic.
+                          </p>
+                        </div>
                         <Button variant="outline" size="sm" onClick={addLineItem}>
                           <Plus className="mr-1 h-3.5 w-3.5" />
                           Add Line
                         </Button>
                       </div>
+
                       {edits.line_items.length === 0 ? (
-                        <p className="text-xs text-slate-500 border rounded-md p-3 bg-slate-50">
-                          No line items captured.
-                        </p>
+                        <div className="rounded-lg border bg-muted/30 p-4 text-center text-xs text-muted-foreground">
+                          No line items captured. Click &ldquo;Add Line&rdquo; to enter line items manually.
+                        </div>
                       ) : (
-                        <div className="rounded-md border overflow-x-auto">
+                        <div className="overflow-x-auto rounded-lg border">
                           <Table>
                             <TableHeader>
                               <TableRow>
-                                <TableHead>Description</TableHead>
+                                <TableHead className="min-w-[180px]">Description</TableHead>
                                 <TableHead className="w-24">Qty</TableHead>
                                 <TableHead className="w-28">Unit Price</TableHead>
                                 <TableHead className="w-28">Line Total</TableHead>
-                                <TableHead className="w-12" />
+                                <TableHead className="w-12 text-right" />
                               </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -566,6 +670,7 @@ export default function HomePage() {
                                   <TableCell>
                                     <Input
                                       value={item.description}
+                                      placeholder="Item description"
                                       onChange={(e) =>
                                         updateLineItem(idx, "description", e.target.value)
                                       }
@@ -575,6 +680,7 @@ export default function HomePage() {
                                   <TableCell>
                                     <Input
                                       value={item.quantity}
+                                      placeholder="1"
                                       onChange={(e) =>
                                         updateLineItem(idx, "quantity", e.target.value)
                                       }
@@ -584,6 +690,7 @@ export default function HomePage() {
                                   <TableCell>
                                     <Input
                                       value={item.unit_price}
+                                      placeholder="0.00"
                                       onChange={(e) =>
                                         updateLineItem(idx, "unit_price", e.target.value)
                                       }
@@ -593,20 +700,21 @@ export default function HomePage() {
                                   <TableCell>
                                     <Input
                                       value={item.line_total}
+                                      placeholder="0.00"
                                       onChange={(e) =>
                                         updateLineItem(idx, "line_total", e.target.value)
                                       }
                                       className="h-8 text-xs"
                                     />
                                   </TableCell>
-                                  <TableCell>
+                                  <TableCell className="text-right">
                                     <Button
                                       variant="ghost"
                                       size="sm"
                                       onClick={() => removeLineItem(idx)}
                                       aria-label={`Remove line ${idx + 1}`}
                                     >
-                                      <Trash2 className="h-3.5 w-3.5 text-slate-500" />
+                                      <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
                                     </Button>
                                   </TableCell>
                                 </TableRow>
@@ -617,12 +725,25 @@ export default function HomePage() {
                       )}
                     </div>
                   </CardContent>
+
+                  <CardFooter className="flex justify-end border-t bg-muted/20 py-3">
+                    <Button onClick={verifyEdits} disabled={isVerifying} size="sm">
+                      {isVerifying ? (
+                        <>
+                          <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                          Verifying…
+                        </>
+                      ) : (
+                        "Re-verify Corrections"
+                      )}
+                    </Button>
+                  </CardFooter>
                 </Card>
               </div>
             </div>
           </div>
         )}
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

@@ -38,8 +38,8 @@
 - [ ] Deploy `backend/` (Render or HF Spaces) and `frontend/` (Vercel); if >45 min, stop and use the fallback ladder (local demo + recording).
 
 ## Block 7: Documentation & Demo (Est. 0:45)
-- [ ] Write `docs/QUESTIONS_AND_ASSUMPTIONS.md` (covering all council questions, assumptions, and production changes).
-- [ ] Write `README.md` (setup, `.env.example`, design choices, currency precision limits, hosted registry reset disclosure, external LLM privacy disclosure, AI usage statement).
+- [x] Write `docs/QUESTIONS_AND_ASSUMPTIONS.md` (covering all council questions, assumptions, and production changes).
+- [x] Write `README.md` (setup, `.env.example`, design choices, currency precision limits, hosted registry reset disclosure, external LLM privacy disclosure, AI usage statement).
 - [ ] Record 3–5 minute demo video (upload, extraction, duplicate check, financial validation, correction & human review) and run final `pytest` + build checks.
 
 ---

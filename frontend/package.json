@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:win": "cmd /c \"set NEXT_TEST_WASM_DIR=%cd%\\node_modules\\@next\\swc-wasm-nodejs&& npx next dev --webpack\"",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
@@ -21,6 +22,7 @@
   },
   "devDependencies": {
     "@next/swc-wasm-nodejs": "^16.5.1",
+    "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
