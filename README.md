@@ -1,3 +1,41 @@
+# SmartDocs: Sachin
+
+## The problem, in my words
+A council accounts team manually retypes supplier invoices (digital PDFs and scanned images) into their payment system. This leads to data-entry errors and already caused a duplicate payment. The tool needs to extract structured invoice fields, run deterministic financial checks, flag potential or confirmed duplicates, and make it obvious to a clerk what looks clean vs. what needs a human look—without ever authorizing or initiating payment.
+
+## Questions I asked (and the answers), and questions I'd still ask
+- **Questions asked / resolved from the brief:** Focused on human-in-the-loop review (never payment approval), deterministic `Decimal` checks over AI math, honest uncertainty handling, and free-tier hosting constraints.
+- **Questions I'd still ask the council:** Full details are in [docs/QUESTIONS_AND_ASSUMPTIONS.md](file:///c:/MyProjects/invoice/docs/QUESTIONS_AND_ASSUMPTIONS.md), covering accepted file formats/sizes, supported foreign currencies, historical duplicate retention window (AP/ERP integration), missing-invoice-number rules, VAT/GST rate policies, GDPR/DPIA rules for external LLM text processing, and clerk correction audit trails.
+
+## Assumptions I made
+- Single-file uploads (PDF, PNG, JPG/JPEG) up to `10 MB`, `10` PDF pages, and `25,000,000` image pixels.
+- Explicit currency precision table (`GBP`, `EUR`, `USD`, `CAD`, `AUD`, `NZD`, `CHF`, `INR` at 2 decimals; `JPY`, `KRW` at 0 decimals); ambiguous symbols (`$`, `¥`, bare `₹`) and unsupported currencies are flagged `uncertain`.
+- Valid dates (`YYYY-MM-DD`, `DD-MMM-YYYY`, `DD/MM/YYYY`, `DD-MM-YYYY`) normalize to `YYYY-MM-DD`; ambiguous numeric dates assume `DD/MM/YYYY` and flag `uncertain`.
+- Hosted demo uses a single-worker in-memory registry (resets on restart/sleep); local dev/tests support SQLite.
+- No tax rates are hardcoded; only arithmetic reconciliation of captured fields is checked.
+
+## What I built and how to run it
+A Next.js (`frontend/`, TypeScript, Tailwind CSS, `shadcn/ui`) + Python FastAPI (`backend/`, PyMuPDF, Tesseract OCR, Google Gemini + regex fallback, `Decimal` validators, tiered duplicate detector) prototype. See **Setup** below for exact local and hosted run instructions.
+
+## How I checked it works
+- **Automated suite (`pytest backend/tests -v`):** 33/33 tests passing (financial math, `INR`/`GBP`/`JPY` precision, date parsing/classification, `source_text` evidence, duplicate tiers/SHA-256, SQLite CRUD, FastAPI lifecycle, and extraction regression Tests A–E).
+- **Synthetic E2E runs:** Recorded actual outcomes (including `regex_fallback`, missing fields, duplicates, arithmetic mismatches, corrupt files, and local Tesseract unavailability) in [docs/VERIFICATION_LOG.md](file:///c:/MyProjects/invoice/docs/VERIFICATION_LOG.md).
+- **Frontend checks:** `npx tsc --noEmit`, `npm run lint`, and webpack `next build` passed.
+
+## How I used AI tools
+Used Antigravity coding assistant to scaffold and iterate on `PRD.md`, `TECHNICAL_PLAN.md`, `TASKS.md`, backend FastAPI modules, Pydantic/TypeScript schemas, `pytest` suites, `shadcn/ui` frontend, Dockerfile, and documentation. All design rules, edge-case fixes, and test results were verified by hand; I take full responsibility for every line submitted.
+
+## What I'd do next with more time
+1. Connect `RegistryRepository` to managed Postgres (e.g., Neon/Supabase) synchronized with the council's AP/ERP ledger.
+2. Add user authentication and an immutable audit log for clerk corrections and duplicate overrides.
+3. Add `[OPTIONAL]` features: Tesseract word-box confidence mapping, bounding-box preview highlighting, and review acknowledgement status.
+
+## Demo
+- **Recording:** https://drive.google.com/file/d/1g5pRxHph2N8kIjfpUbhelZtiNh7-bOZ8/view?usp=sharing
+- **Live Link:** https://smartdocs-invoice.vercel.app/
+
+---
+
 # SmartDocs Invoice Verification Prototype
 
 A lightweight full-stack prototype that helps a council accounts clerk extract structured data from supplier invoices (PDF, PNG, JPG), run deterministic financial checks, detect potential or confirmed duplicate invoices, and review uncertainty before entering data into a payment system.
